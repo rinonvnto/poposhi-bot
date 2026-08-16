@@ -1,11 +1,15 @@
-name: POPOSHI Cloud Bot
+name: POPOSHI Multi-Bot Cloud
 
 on:
   workflow_dispatch:
 
 jobs:
-  run-bot:
+  run-multi-bot:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Menjalankan 5 bot sekaligus secara paralel
+        bot-id: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout Repo
         uses: actions/checkout@v4
@@ -21,43 +25,32 @@ jobs:
           node -e "
           const puppeteer = require('puppeteer');
           (async () => {
-            // Ubah ID oshi di sini jika ingin ganti member (contoh: 'freya', 'christy', 'zee')
             const OSHI_ID = 'freya';
-
-            console.log('🚀 Memulai POPOSHI Bot di GitHub Cloud...');
+            console.log('🚀 Memulai Bot #${{ matrix.bot-id }}...');
             const browser = await puppeteer.launch({
               headless: 'new',
-              args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+              args: ['--no-sandbox', '--disable-setuid-sandbox']
             });
             const page = await browser.newPage();
-            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36');
-            
-            console.log('🌐 Membuka situs POPOSHI...');
+            await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36');
             await page.goto('https://jkt48.preset.id/games/poposhi/', { waitUntil: 'networkidle2' });
             
-            // Injeksi ID oshi ke localStorage dan reload halaman
-            console.log('🎯 Mengeset Oshi ID: ' + OSHI_ID);
             await page.evaluate((id) => {
               localStorage.setItem('poposhi-oshi-v1', id);
             }, OSHI_ID);
             
             await page.reload({ waitUntil: 'networkidle2' });
 
-            // Sembunyikan animasi visual & jalankan auto-clicker
             await page.evaluate(() => {
               const style = document.createElement('style');
               style.innerHTML = '.pop-ring, .floater { display: none !important; }';
               document.head.appendChild(style);
-
               setInterval(() => {
                 const btn = document.getElementById('face-btn');
                 if (btn) btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
               }, 70);
             });
             
-            console.log('⚡ Bot aktif memompa klik untuk Oshi ID: ' + OSHI_ID);
-            
-            // Bot berjalan selama 1 jam (3.600.000 ms)
             await new Promise(r => setTimeout(r, 3600000));
             await browser.close();
           })();
